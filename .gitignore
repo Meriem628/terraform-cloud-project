@@ -5,6 +5,7 @@
 *.tfplan
 terraform.tfvars
 *.auto.tfvars
+plan.txt 
 
 # Secrets
 .env
