@@ -102,3 +102,6 @@ resource "aws_vpc_security_group_ingress_rule" "db_from_app" {
   to_port                      = var.db_port
   referenced_security_group_id = aws_security_group.app.id
 }
+data "aws_iam_instance_profile" "app" {
+  name = var.instance_profile_name
+}

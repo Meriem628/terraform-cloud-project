@@ -44,6 +44,7 @@ module "security" {
 | `vpc_id` | string | obligatoire | ID du VPC (sortie du module network) |
 | `app_port` | number | `80` | Port web des instances |
 | `db_port` | number | `3306` | Port de la base (3306 MySQL, 5432 PostgreSQL) |
+| `instance_profile_name` | string | `LabInstanceProfile` | Instance profile IAM existant attribué aux instances |
 
 ## Sorties
 
@@ -52,7 +53,7 @@ module "security" {
 | `alb_security_group_id` | ID du SG du Load Balancer | load-balancer |
 | `app_security_group_id` | ID du SG des instances | compute |
 | `db_security_group_id` | ID du SG de la base | database |
-
+| `instance_profile_name` | Nom de l'instance profile IAM | compute |
 ## Choix de sécurité
 
 - Seul le Load Balancer est ouvert à Internet.
@@ -70,3 +71,6 @@ module "security" {
   module : leur création dépend des droits du Learner Lab.
 - Les règles de sortie des instances (80 et 443) n'ont pas encore été testées
   avec l'installation réelle de nginx.
+- Les rôles IAM ne sont pas créés : le module lit l'instance profile existant
+  `LabInstanceProfile` (rôle `LabRole`) fourni par le Learner Lab. Ses droits,
+  probablement plus larges que le moindre privilège, ne sont pas maîtrisés par le projet.

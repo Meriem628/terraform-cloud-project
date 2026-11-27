@@ -39,3 +39,8 @@ variable "db_port" {
     error_message = "db_port doit être compris entre 1 et 65535."
   }
 }
+variable "instance_profile_name" {
+  description = "Nom de l'instance profile IAM existant attribue aux instances"
+  type        = string
+  default     = "LabInstanceProfile"
+}
