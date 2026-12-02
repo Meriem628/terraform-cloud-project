@@ -1,0 +1,11 @@
+# Exemple de valeurs pour l'environnement dev.
+# Copier ce fichier en terraform.tfvars (non enregistre dans Git).
+# Le mot de passe de la base n'est PAS ici : le fournir par la variable
+# d'environnement TF_VAR_db_password (PowerShell) ou un secret du pipeline.
+
+environment        = "dev"
+instance_type      = "t3.micro"
+min_size           = 2
+max_size           = 4
+db_instance_class  = "db.t3.micro"
+enable_nat_gateway = true
