@@ -15,8 +15,8 @@ variable "environment" {
   type        = string
 
   validation {
-    condition     = var.environment == "prod"
-    error_message = "Ce dossier est l'environnement prod : environment doit valoir prod."
+    condition     = var.environment == "test"
+error_message = "Ce dossier est l'environnement test : environment doit valoir test."
   }
 }
 

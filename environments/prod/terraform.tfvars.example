@@ -1,9 +1,9 @@
-# Exemple de valeurs pour l'environnement prod.
+# Exemple de valeurs pour l'environnement test.
 # Copier ce fichier en terraform.tfvars (non enregistre dans Git).
 # Le mot de passe de la base n'est PAS ici : le fournir par la variable
 # d'environnement TF_VAR_db_password (PowerShell) ou un secret du pipeline.
 
-environment        = "prod"
+environment        = "test"
 instance_type      = "t3.micro"
 min_size           = 2
 max_size           = 4
