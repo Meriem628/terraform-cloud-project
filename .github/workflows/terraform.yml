@@ -94,7 +94,7 @@ jobs:
         with:
           name: plan-${{ matrix.environment }}
           path: environments/${{ matrix.environment }}/plan.txt
-    apply:
+  apply:
     name: Apply (${{ inputs.environment }})
     if: github.event_name == 'workflow_dispatch'
     needs: plan
