@@ -46,7 +46,7 @@ jobs:
     needs: fmt
     runs-on: ubuntu-latest
     strategy:
-      vfail-fast: false
+      fail-fast: false
       matrix:
         environment: ${{ github.event_name == 'pull_request' && fromJSON('["dev","test","prod"]') || fromJSON(format('["{0}"]', inputs.environment)) }}
     defaults:
