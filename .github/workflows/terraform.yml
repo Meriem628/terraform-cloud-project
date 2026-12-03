@@ -94,7 +94,7 @@ jobs:
         with:
           name: plan-${{ matrix.environment }}
           path: environments/${{ matrix.environment }}/plan.txt
-  apply:
+    apply:
     name: Apply (${{ inputs.environment }})
     if: github.event_name == 'workflow_dispatch'
     needs: plan
@@ -133,6 +133,19 @@ jobs:
 
       - name: Initialiser
         run: terraform init -input=false
+
+      - name: Creer le bucket de stockage s'il n'existe pas
+        working-directory: .
+        run: |
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          BUCKET="cloud5-${{ inputs.environment }}-storage-${ACCOUNT}"
+          if aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null; then
+            echo "Le bucket existe deja."
+          else
+            aws s3api create-bucket --bucket "$BUCKET" --region us-east-1
+            aws s3api put-bucket-tagging --bucket "$BUCKET" --tagging "TagSet=[{Key=Project,Value=cloud5},{Key=Environment,Value=${{ inputs.environment }}},{Key=Owner,Value=Meriem},{Key=ManagedBy,Value=AWS-CLI}]"
+            echo "Bucket cree : $BUCKET"
+          fi
 
       - name: Appliquer
         run: terraform apply -input=false -auto-approve
