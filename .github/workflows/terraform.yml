@@ -1,0 +1,141 @@
+name: Terraform
+
+on:
+  pull_request:
+    paths:
+      - "environments/**"
+      - "modules/**"
+      - ".github/workflows/terraform.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environnement a deployer"
+        type: choice
+        required: true
+        options:
+          - dev
+          - test
+          - prod
+
+permissions:
+  contents: read
+
+env:
+  AWS_DEFAULT_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  fmt:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+
+      - name: Verifier le formatage
+        run: terraform fmt -check -recursive
+
+  plan:
+    name: Plan (${{ matrix.environment }})
+    needs: fmt
+    runs-on: ubuntu-latest
+    strategy:
+      vfail-fast: false
+      matrix:
+        environment: ${{ github.event_name == 'pull_request' && fromJSON('["dev","test","prod"]') || fromJSON(format('["{0}"]', inputs.environment)) }}
+    defaults:
+      run:
+        working-directory: environments/${{ matrix.environment }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_VAR_db_password: ${{ secrets.TF_VAR_DB_PASSWORD }}
+    steps:
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+
+      - name: Preparer les valeurs de l'environnement
+        run: cp terraform.tfvars.example terraform.tfvars
+
+      - name: Initialiser
+        run: terraform init -input=false
+
+      - name: Valider
+        run: terraform validate
+
+      - name: Plan
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Plan lisible
+        run: terraform show -no-color tfplan > plan.txt
+
+      - name: Afficher le plan dans le resume
+        run: |
+          echo "### Plan Terraform : ${{ matrix.environment }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat plan.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier plan.txt
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan-${{ matrix.environment }}
+          path: environments/${{ matrix.environment }}/plan.txt
+  apply:
+    name: Apply (${{ inputs.environment }})
+    if: github.event_name == 'workflow_dispatch'
+    needs: plan
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: terraform-${{ inputs.environment }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: environments/${{ inputs.environment }}
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+      TF_VAR_db_password: ${{ secrets.TF_VAR_DB_PASSWORD }}
+    steps:
+      - name: Refuser prod hors de la branche main
+        if: inputs.environment == 'prod' && github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          echo "Le deploiement prod est reserve a la branche main."
+          exit 1
+
+      - name: Recuperer le depot
+        uses: actions/checkout@v4
+
+      - name: Installer Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+
+      - name: Preparer les valeurs de l'environnement
+        run: cp terraform.tfvars.example terraform.tfvars
+
+      - name: Initialiser
+        run: terraform init -input=false
+
+      - name: Appliquer
+        run: terraform apply -input=false -auto-approve
+
+      - name: Afficher les sorties
+        run: terraform output
