@@ -16,7 +16,7 @@ variable "environment" {
 
   validation {
     condition     = var.environment == "test"
-error_message = "Ce dossier est l'environnement test : environment doit valoir test."
+    error_message = "Ce dossier est l'environnement test : environment doit valoir test."
   }
 }
 
